@@ -1,0 +1,47 @@
+# Version control
+.git
+.gitignore
+
+# Python
+__pycache__
+*.pyc
+*.pyo
+*.egg-info
+.eggs
+dist
+build
+*.egg
+
+# Virtual environments
+venv
+.venv
+env/.env
+env/.env.example
+
+# IDE
+.vscode
+.idea
+*.swp
+*.swo
+
+# Docker
+Dockerfile
+docker-compose*.yml
+.dockerignore
+
+# Docs & tests
+docs
+scripts
+README.md
+Makefile
+*.md
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Logs (generated at runtime)
+logs/*.log
+
+# Local uploads
+uploads
