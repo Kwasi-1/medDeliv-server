@@ -4,8 +4,9 @@ Core multi-tenancy model — every business that uses the platform is a Tenant.
 """
 from __future__ import annotations
 import uuid
+import json
 from enum import Enum
-from sqlalchemy import Boolean, Column, DateTime, String, Enum as SQLEnum, Index, ForeignKey, JSON
+from sqlalchemy import Boolean, Column, DateTime, String, Enum as SQLEnum, Index, ForeignKey, JSON, TEXT, Numeric
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.sql import func
 from sqlalchemy.orm import relationship
@@ -45,6 +46,19 @@ class Tenant(db.Model):
     # Status
     is_active = Column(Boolean, nullable=False, default=True)
 
+    # Pharmacy-specific fields (A-4)
+    pharmacy_license_number = Column(String(100), nullable=True)
+    accepts_rx_orders = Column(Boolean, nullable=False, default=False)
+    delivery_enabled = Column(Boolean, nullable=False, default=True)
+    operating_hours = Column(TEXT, nullable=True)  # stores a JSON string
+    university_ids = Column(TEXT, nullable=True)   # stores a JSON array of university UUID strings
+    address = Column(String(255), nullable=True)
+    city = Column(String(100), nullable=True, default="Accra")
+    logo = Column(String(255), nullable=True)
+    cover_image = Column(String(255), nullable=True)
+    short_description = Column(String(500), nullable=True)
+    rating = Column(Numeric(2, 1), nullable=True)
+
     # Timestamps
     date_created = Column(DateTime(timezone=True), server_default=func.now())
     date_updated = Column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())
@@ -63,6 +77,21 @@ class Tenant(db.Model):
         return f"<Tenant {self.business_name}>"
 
     def to_dict(self, include_api_prefix: bool = True):
+        # Parse JSON fields
+        parsed_uni_ids = []
+        if self.university_ids:
+            try:
+                parsed_uni_ids = json.loads(self.university_ids)
+            except Exception:
+                parsed_uni_ids = []
+
+        parsed_op_hours = {}
+        if self.operating_hours:
+            try:
+                parsed_op_hours = json.loads(self.operating_hours)
+            except Exception:
+                parsed_op_hours = {}
+
         data = {
             "id": str(self.id),
             "business_name": self.business_name,
@@ -70,6 +99,17 @@ class Tenant(db.Model):
             "plan": self.plan.value,
             "is_active": self.is_active,
             "date_created": self.date_created.isoformat() if self.date_created else None,
+            "pharmacy_license_number": self.pharmacy_license_number,
+            "accepts_rx_orders": self.accepts_rx_orders,
+            "delivery_enabled": self.delivery_enabled,
+            "operating_hours": parsed_op_hours,
+            "university_ids": parsed_uni_ids,
+            "address": self.address,
+            "city": self.city,
+            "logo": self.logo,
+            "cover_image": self.cover_image,
+            "short_description": self.short_description,
+            "rating": float(str(self.rating)) if self.rating is not None else None,
         }
         if include_api_prefix:
             data["api_key_prefix"] = self.api_key_prefix

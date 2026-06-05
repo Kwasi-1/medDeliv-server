@@ -103,6 +103,130 @@ def get_settings():
         }), 500
 
 
+@tenant_settings_bp.route('', methods=['PUT'])
+@staff_required()
+def update_settings():
+    """Update general tenant/pharmacy settings"""
+    try:
+        tenant = g.current_tenant
+        if not tenant:
+            return jsonify({
+                "error": {
+                    "status": "NOT_FOUND",
+                    "message": "Store not found",
+                    "code": 404
+                }
+            }), 404
+
+        data = request.get_json() or {}
+
+        # Pharmacy-specific fields
+        if 'pharmacy_license_number' in data:
+            tenant.pharmacy_license_number = data['pharmacy_license_number']
+
+        if 'accepts_rx_orders' in data:
+            tenant.accepts_rx_orders = bool(data['accepts_rx_orders'])
+
+        if 'delivery_enabled' in data:
+            tenant.delivery_enabled = bool(data['delivery_enabled'])
+
+        if 'operating_hours' in data:
+            val = data['operating_hours']
+            if isinstance(val, dict):
+                tenant.operating_hours = json.dumps(val)
+            elif isinstance(val, str):
+                try:
+                    json.loads(val)
+                    tenant.operating_hours = val
+                except ValueError:
+                    return jsonify({
+                        "error": {
+                            "status": "VALIDATION_ERROR",
+                            "message": "operating_hours must be a valid JSON string or object",
+                            "code": 400
+                        }
+                    }), 400
+            elif val is None:
+                tenant.operating_hours = None
+
+        if 'university_ids' in data:
+            val = data['university_ids']
+            if isinstance(val, list):
+                tenant.university_ids = json.dumps(val)
+            elif isinstance(val, str):
+                try:
+                    parsed = json.loads(val)
+                    if not isinstance(parsed, list):
+                        raise ValueError()
+                    tenant.university_ids = val
+                except ValueError:
+                    return jsonify({
+                        "error": {
+                            "status": "VALIDATION_ERROR",
+                            "message": "university_ids must be a valid JSON list of UUID strings",
+                            "code": 400
+                        }
+                    }), 400
+            elif val is None:
+                tenant.university_ids = None
+
+        if 'address' in data:
+            tenant.address = data['address']
+
+        if 'city' in data:
+            tenant.city = data['city']
+
+        if 'logo' in data:
+            tenant.logo = data['logo']
+
+        if 'cover_image' in data:
+            tenant.cover_image = data['cover_image']
+
+        if 'short_description' in data:
+            tenant.short_description = data['short_description']
+
+        if 'rating' in data:
+            val = data['rating']
+            if val is not None:
+                try:
+                    from decimal import Decimal
+                    tenant.rating = Decimal(str(val))
+                except (ValueError, TypeError):
+                    return jsonify({
+                        "error": {
+                            "status": "VALIDATION_ERROR",
+                            "message": "rating must be a valid number",
+                            "code": 400
+                        }
+                    }), 400
+            else:
+                tenant.rating = None
+
+        db.session.commit()
+
+        return jsonify({
+            "success": {
+                "status": "OK",
+                "message": "Settings updated successfully",
+                "code": 200,
+                "data": {
+                    "tenant": tenant.to_dict()
+                }
+            }
+        }), 200
+
+    except Exception as e:
+        logger.error(f"Update settings error: {e}")
+        db.session.rollback()
+        return jsonify({
+            "error": {
+                "status": "SERVER_ERROR",
+                "message": "An error occurred",
+                "code": 500
+            }
+        }), 500
+
+
 @tenant_settings_bp.route('/auto-responder', methods=['GET'])
 @staff_required()
 def get_auto_responder():
