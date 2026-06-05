@@ -183,9 +183,12 @@ def register_blueprints(app):
     # ══ Auth routes (public — no JWT required) ════════════════════════════════════════
     from routes.auth.staff import staff_auth_bp
     from routes.auth.customer import customer_auth_bp
+    from routes.auth.marketplace_customer import marketplace_customer_auth_bp
 
     app.register_blueprint(staff_auth_bp)
     app.register_blueprint(customer_auth_bp)
+    # MedDeliv platform-wide consumer auth (scope='marketplace_customer', no tenant_id)
+    app.register_blueprint(marketplace_customer_auth_bp)
 
     # ══ Tenant routes (staff_required) ══════════════════════════════════════════════
     from routes.tenant.products import tenant_products_bp

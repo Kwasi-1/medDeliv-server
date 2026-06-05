@@ -23,6 +23,7 @@ from models.platform import PlatformAdmin
 from models.staff import StaffUser, StaffRole
 from models.customers import Customer
 from models.tenants import Tenant, TenantPlan
+from models.marketplace import MarketplaceCustomer
 # ────────────────────────────────────────────────────────────────────────────
 
 
@@ -400,6 +401,42 @@ class TokenManager:
         }
         return jwt.encode(payload, current_app.config["JWT_SECRET_KEY"], algorithm="HS256")
 
+    @staticmethod
+    def generate_marketplace_customer_token(customer_id: str) -> str:
+        """
+        Generate an access token for a MedDeliv MarketplaceCustomer.
+
+        Scope: 'marketplace_customer'
+        No tenant_id — the account is platform-wide.
+        Tenant context is established separately via X-API-Key on
+        pharmacy-specific endpoints (checkout, addresses, etc.).
+
+        Expiry: 7 days (longer than staff/customer tokens because
+        consumers expect to stay logged in on mobile apps).
+        """
+        payload = {
+            "sub": str(customer_id),
+            "type": TokenManager.TOKEN_TYPE_ACCESS,
+            "scope": "marketplace_customer",
+            "iat": datetime.utcnow(),
+            "exp": datetime.utcnow() + timedelta(days=7),
+            "jti": secrets.token_hex(16),
+        }
+        return jwt.encode(payload, current_app.config["JWT_SECRET_KEY"], algorithm="HS256")
+
+    @staticmethod
+    def generate_marketplace_customer_refresh_token(customer_id: str) -> str:
+        """Long-lived refresh token for MarketplaceCustomer. Expiry: 30 days."""
+        payload = {
+            "sub": str(customer_id),
+            "type": TokenManager.TOKEN_TYPE_REFRESH,
+            "scope": "marketplace_customer",
+            "iat": datetime.utcnow(),
+            "exp": datetime.utcnow() + timedelta(days=30),
+            "jti": secrets.token_hex(16),
+        }
+        return jwt.encode(payload, current_app.config["JWT_SECRET_KEY"], algorithm="HS256")
+
     # ─────────────────────────────────────────────────────────────────────────
 
 
@@ -740,6 +777,62 @@ def customer_required(f):
 
         g.current_customer = customer
         g.current_tenant = tenant
+        g.token_payload = payload
+
+        return f(*args, **kwargs)
+    return decorated
+
+
+def marketplace_customer_required(f):
+    """
+    Decorator for MedDeliv MarketplaceCustomer JWT (scope='marketplace_customer').
+
+    This is a PLATFORM-WIDE decorator — the customer is NOT scoped to any tenant.
+    Use alongside storefront_api_key_required() when a route also needs a
+    pharmacy/tenant context (e.g. checkout, address management).
+
+    Sets on g:
+        g.current_marketplace_customer  → MarketplaceCustomer ORM object
+        g.token_payload                 → decoded JWT payload
+
+    Usage:
+        @marketplace_customer_required
+        def my_route():
+            customer = g.current_marketplace_customer
+            ...
+    """
+    @wraps(f)
+    def decorated(*args, **kwargs):
+        token = TokenManager.get_token_from_request()
+        if not token:
+            return {"error": {"status": "UNAUTHORIZED", "message": "Missing token", "code": 401}}, 401
+
+        payload = TokenManager.decode_token(token)
+        if not payload:
+            return {"error": {"status": "UNAUTHORIZED", "message": "Invalid or expired token", "code": 401}}, 401
+
+        if payload.get("type") != TokenManager.TOKEN_TYPE_ACCESS:
+            return {"error": {"status": "UNAUTHORIZED", "message": "Invalid token type", "code": 401}}, 401
+
+        if payload.get("scope") != "marketplace_customer":
+            return {
+                "error": {
+                    "status": "FORBIDDEN",
+                    "message": "Marketplace customer token required",
+                    "code": 403,
+                }
+            }, 403
+
+        customer_id = payload["sub"]
+        customer = MarketplaceCustomer.query.get(customer_id)
+
+        if not customer:
+            return {"error": {"status": "UNAUTHORIZED", "message": "Account not found", "code": 401}}, 401
+
+        if not customer.is_active:
+            return {"error": {"status": "FORBIDDEN", "message": "Account is suspended", "code": 403}}, 403
+
+        g.current_marketplace_customer = customer
         g.token_payload = payload
 
         return f(*args, **kwargs)
