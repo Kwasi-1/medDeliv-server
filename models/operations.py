@@ -35,6 +35,44 @@ class ProductStatus(Enum):
     DELETED = "deleted"
 
 
+# ── MedDeliv: Pharmacy-specific enums ────────────────────────────────────────────
+
+class DosageForm(Enum):
+    """Physical form the medication is dispensed in."""
+    TABLET      = "tablet"
+    CAPSULE     = "capsule"
+    SYRUP       = "syrup"
+    INJECTION   = "injection"
+    CREAM       = "cream"
+    DROPS       = "drops"
+    INHALER     = "inhaler"
+    SUPPOSITORY = "suppository"
+    PATCH       = "patch"
+    OTHER       = "other"
+
+
+class DrugCategory(Enum):
+    """
+    Structured drug category for marketplace filtering.
+    Replaces the legacy free-text Category enum for pharmacy products;
+    the original Category field is kept for backwards compatibility.
+    """
+    ANALGESICS        = "analgesics"
+    ANTIBIOTICS       = "antibiotics"
+    ANTIMALARIALS     = "antimalarials"
+    ANTIFUNGALS       = "antifungals"
+    VITAMINS          = "vitamins"
+    ANTIHYPERTENSIVES = "antihypertensives"
+    ANTIDIABETICS     = "antidiabetics"
+    ANTIHISTAMINES    = "antihistamines"
+    SKINCARE          = "skincare"
+    FAMILY_PLANNING   = "family_planning"
+    GENERAL_OTC       = "general_otc"
+    OTHER             = "other"
+
+# ──────────────────────────────────────────────────────────────────────────────
+
+
 class Product(db.Model):
     """Product model with full features"""
     __tablename__ = "products"
@@ -58,6 +96,19 @@ class Product(db.Model):
 
     # ── HeadlessPOS: POS barcode / SKU lookup ────────────────────────────────
     sku = Column(String(100), nullable=True, index=True)  # Critical for POS barcode scanning
+    # ────────────────────────────────────────────────────────────────────────
+
+    # ── MedDeliv: Pharmacy product fields ──────────────────────────────────────
+    # Structured drug metadata. All nullable so existing non-pharmacy
+    # tenants are unaffected.
+    generic_name   = Column(String(200), nullable=True)   # INN / active ingredient name
+    brand_name     = Column(String(200), nullable=True)   # Trade / brand name (may differ from name)
+    dosage_form    = Column(SQLEnum(DosageForm), nullable=True)   # tablet, syrup, etc.
+    strength       = Column(String(50), nullable=True)    # e.g. "500mg", "250mg/5ml"
+    drug_category  = Column(SQLEnum(DrugCategory), nullable=True) # structured category for filtering
+    requires_rx    = Column(Boolean, nullable=False, default=False)  # Prescription-only flag
+    manufacturer   = Column(String(150), nullable=True)   # Manufacturer / distributor
+    nafdac_number  = Column(String(50), nullable=True)    # Ghana FDA / NAFDAC reg. number
     # ────────────────────────────────────────────────────────────────────────
 
     # Media
@@ -99,7 +150,10 @@ class Product(db.Model):
         # ── HeadlessPOS composite indexes (Section 11) ───────────────────────
         Index('ix_product_tenant_status', 'tenant_id', 'status'),
         Index('ix_product_tenant_sku', 'tenant_id', 'sku'),
-        # ────────────────────────────────────────────────────────────────────
+        # ── MedDeliv: pharmacy filtering indexes ────────────────────────────
+        Index('ix_product_tenant_drug_category', 'tenant_id', 'drug_category'),
+        Index('ix_product_tenant_requires_rx', 'tenant_id', 'requires_rx'),
+        # ─────────────────────────────────────────────────────────────────────
         CheckConstraint('price >= 0', name='positive_price'),
         CheckConstraint('quantity >= 0', name='non_negative_quantity'),
     )
@@ -110,15 +164,18 @@ class Product(db.Model):
     def to_dict(self, include_store: bool = False):
         data = {
             "id": str(self.id),
-            "storeId": str(self.storeID),
+            "storeId": str(self.storeID) if self.storeID else None,
+            "tenantId": str(self.tenant_id) if self.tenant_id else None,
             "name": self.name,
             "slug": self.slug,
             "description": self.description,
             "price": float(str(self.price)) if self.price is not None else 0.0,
             "comparePrice": float(str(self.comparePrice)) if self.comparePrice is not None else None,
             "quantity": self.quantity,
+            "sku": self.sku,
             "images": self.images,
             "thumbnail": self.thumbnail,
+            # Legacy free-text category (kept for backwards compatibility)
             "category": self.category.value if self.category is not None else None,
             "tags": self.tags,
             "status": self.status.value if self.status is not None else None,
@@ -130,7 +187,17 @@ class Product(db.Model):
             "reviewCount": self.reviewCount,
             "viewCount": self.viewCount,
             "soldCount": self.soldCount,
-            "dateCreated": self.dateCreated.isoformat() if self.dateCreated is not None else None
+            "dateCreated": self.dateCreated.isoformat() if self.dateCreated is not None else None,
+            # ── MedDeliv: pharmacy fields ────────────────────────────────────────────
+            "generic_name":  self.generic_name,
+            "brand_name":    self.brand_name,
+            "dosage_form":   self.dosage_form.value if self.dosage_form is not None else None,
+            "strength":      self.strength,
+            "drug_category": self.drug_category.value if self.drug_category is not None else None,
+            "requires_rx":   self.requires_rx,
+            "manufacturer":  self.manufacturer,
+            "nafdac_number": self.nafdac_number,
+            # ───────────────────────────────────────────────────────────────────────
         }
         if include_store and self.store:
             data["store"] = {
