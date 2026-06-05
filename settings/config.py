@@ -15,7 +15,7 @@ load_dotenv(dotenv_path=env_path)
 class Config:
     """Base configuration class"""
     # Application
-    APP_NAME = "HeadlessPOS"
+    APP_NAME = "MedDeliv"
     APP_VERSION = "1.0.0"
     SECRET_KEY = os.getenv("SECRET_KEY", os.urandom(32).hex())
     
@@ -128,7 +128,7 @@ class Config:
     VERCEL_TEAM_ID = os.getenv("VERCEL_TEAM_ID", None)          # Phase 3: optional
 
     # API key config (tenant storefront API keys)
-    API_KEY_PREFIX = "hpos_live_"                                 # prefix for tenant API keys
+    API_KEY_PREFIX = "mdeliv_live_"                                 # prefix for tenant API keys
     API_KEY_LENGTH = 32                                           # bytes of entropy
     
     # Pagination

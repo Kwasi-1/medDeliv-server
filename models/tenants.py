@@ -38,7 +38,7 @@ class Tenant(db.Model):
     # API key for storefront identification (X-API-Key header)
     # Only the hash is stored — plaintext is shown once at provisioning time
     api_key_hash = Column(String(64), unique=True, nullable=True, index=True)  # SHA-256 hex digest
-    api_key_prefix = Column(String(20), nullable=True)  # e.g. "hpos_live_abc123" — safe to display
+    api_key_prefix = Column(String(20), nullable=True)  # e.g. "mdeliv_live_abc123" — safe to display
 
     # Plan / feature gating
     plan = Column(SQLEnum(TenantPlan), nullable=False, default=TenantPlan.POS_ONLY)

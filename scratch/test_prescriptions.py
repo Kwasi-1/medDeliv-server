@@ -32,7 +32,7 @@ class PrescriptionTestCase(unittest.TestCase):
         db.create_all()
         
         # Seed test data
-        self.api_key = "hpos_live_testapikey12345"
+        self.api_key = "mdeliv_live_testapikey12345"
         api_key_hash = hashlib.sha256(self.api_key.encode("utf-8")).hexdigest()
         
         self.tenant = Tenant(

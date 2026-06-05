@@ -85,7 +85,7 @@ def create_tenant():
             return jsonify({"error": {"status": "CONFLICT", "message": "Tenant with this email or name already exists", "code": 409}}), 409
             
         # Generate initial API key
-        raw_api_key = f"hpos_live_{secrets.token_hex(24)}"
+        raw_api_key = f"mdeliv_live_{secrets.token_hex(24)}"
         api_key_hash = hashlib.sha256(raw_api_key.encode("utf-8")).hexdigest()
         
         # Create Tenant
@@ -149,7 +149,7 @@ def rotate_api_key(tenant_id: str):
         if not tenant:
             return jsonify({"error": {"status": "NOT_FOUND", "message": "Tenant not found", "code": 404}}), 404
             
-        raw_api_key = f"hpos_live_{secrets.token_hex(24)}"
+        raw_api_key = f"mdeliv_live_{secrets.token_hex(24)}"
         tenant.api_key_hash = hashlib.sha256(raw_api_key.encode("utf-8")).hexdigest()
         
         db.session.commit()

@@ -900,9 +900,9 @@ def storefront_api_key_required(f):
     Decorator for storefront API calls identified by X-API-Key header.
 
     The API key is NOT a JWT — it is a static per-tenant key:
-        Format:  hpos_live_<random>
+        Format:  mdeliv_live_<random>
         Storage: only the SHA-256 hex digest is stored in tenants.api_key_hash
-        Header:  X-API-Key: hpos_live_xxxxxxxxxxxx
+        Header:  X-API-Key: mdeliv_live_xxxxxxxxxxxx
 
     Flow:
         1. Extract X-API-Key header
