@@ -479,7 +479,10 @@ class Prescription(db.Model):
             "reviewed_by": str(self.reviewed_by) if self.reviewed_by else None,
             "review_notes": self.review_notes,
             "date_created": self.date_created.isoformat() if self.date_created else None,
-            "date_reviewed": self.date_reviewed.isoformat() if self.date_reviewed else None
+            "date_reviewed": self.date_reviewed.isoformat() if self.date_reviewed else None,
+            "customer_name": f"{self.customer.first_name} {self.customer.last_name}" if self.customer else "Unknown Customer",
+            "customer_email": self.customer.email if self.customer else "",
+            "order_number": self.order.orderNumber if self.order else None
         }
 
 
