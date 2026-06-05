@@ -190,6 +190,10 @@ def register_blueprints(app):
     # MedDeliv platform-wide consumer auth (scope='marketplace_customer', no tenant_id)
     app.register_blueprint(marketplace_customer_auth_bp)
 
+    # ══ Public routes (no auth required) ══════════════════════════════════════════════
+    from routes.public.campus import public_campus_bp
+    app.register_blueprint(public_campus_bp)
+
     # ══ Tenant routes (staff_required) ══════════════════════════════════════════════
     from routes.tenant.products import tenant_products_bp
     from routes.tenant.orders import tenant_orders_bp
@@ -225,6 +229,7 @@ def register_blueprints(app):
     from routes.storefront.reviews import storefront_reviews_bp
     from routes.storefront.notifications import storefront_notifications_bp
     from routes.storefront.prescriptions import storefront_prescriptions_bp
+    from routes.storefront.addresses import storefront_addresses_bp
 
     app.register_blueprint(storefront_products_bp)
     app.register_blueprint(storefront_orders_bp)
@@ -233,6 +238,7 @@ def register_blueprints(app):
     app.register_blueprint(storefront_reviews_bp)
     app.register_blueprint(storefront_notifications_bp)
     app.register_blueprint(storefront_prescriptions_bp)
+    app.register_blueprint(storefront_addresses_bp)
 
     # ══ POS routes (staff_required + pos_module_required) ═════════════════════════
     from routes.pos.transactions import pos_transactions_bp
@@ -248,11 +254,13 @@ def register_blueprints(app):
     from routes.platform.dashboard import platform_dashboard_bp
     from routes.platform.tenants import platform_tenants_bp
     from routes.platform.generate import platform_generate_bp  # Phase 3 stub
+    from routes.platform.delivery_rates import platform_delivery_rates_bp
 
     app.register_blueprint(platform_auth_bp)
     app.register_blueprint(platform_dashboard_bp)
     app.register_blueprint(platform_tenants_bp)
     app.register_blueprint(platform_generate_bp)
+    app.register_blueprint(platform_delivery_rates_bp)
 
     # ══ Webhooks (HMAC-verified) ═════════════════════════════════════════════════
     from routes.webhooks.paystack import paystack_webhook_bp

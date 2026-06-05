@@ -84,6 +84,13 @@ from .pos import (
     POSTransaction,
     POSPaymentMethod,
 )
+
+from .campus import (
+    University,
+    Hall,
+    DeliveryAddress,
+    DeliveryRate,
+)
 # ───────────────────────────────────────────────────────────────────────────
 
 __all__ = [
@@ -150,4 +157,10 @@ __all__ = [
     "Customer",
     "POSTransaction",
     "POSPaymentMethod",
+
+    # MedDeliv — new models
+    "University",
+    "Hall",
+    "DeliveryAddress",
+    "DeliveryRate",
 ]
