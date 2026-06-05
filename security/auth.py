@@ -7,6 +7,7 @@ import os
 import re
 import secrets
 import hashlib
+import uuid
 from datetime import datetime, timedelta
 from functools import wraps
 from typing import Optional, Tuple
@@ -562,7 +563,7 @@ def jwt_required(f):
                 pass  # Invalid timestamp, continue
         
         # Get user from database
-        user = User.query.get(user_id)
+        user = User.query.get(uuid.UUID(user_id))
         if not user or not user.isActive:
             return {"error": {"status": "UNAUTHORIZED", "message": "User not found or inactive", "code": 401}}, 401
         
@@ -613,7 +614,7 @@ def admin_required(f):
                 pass  # Invalid timestamp, continue
         
         # Get admin from Admin table (not User table)
-        admin = PlatformAdmin.query.get(admin_id)
+        admin = PlatformAdmin.query.get(uuid.UUID(admin_id))
         if not admin or not admin.isActive:
             return {"error": {"status": "UNAUTHORIZED", "message": "Admin not found or inactive", "code": 401}}, 401
         
@@ -710,12 +711,12 @@ def staff_required(roles: list = None):
             tenant_id = payload.get("tenant_id")
 
             # Fetch StaffUser from DB and verify they're still active
-            staff = StaffUser.query.get(staff_id)
+            staff = StaffUser.query.get(uuid.UUID(staff_id))
             if not staff or not staff.is_active:
                 return {"error": {"status": "UNAUTHORIZED", "message": "Staff user not found or inactive", "code": 401}}, 401
 
             # Fetch Tenant and verify they're still active
-            tenant = Tenant.query.get(tenant_id)
+            tenant = Tenant.query.get(uuid.UUID(tenant_id))
             if not tenant or not tenant.is_active:
                 return {"error": {"status": "UNAUTHORIZED", "message": "Tenant not found or inactive", "code": 401}}, 401
 
@@ -763,7 +764,7 @@ def customer_required(f):
         customer_id = payload["sub"]
         tenant_id = payload.get("tenant_id")
 
-        customer = Customer.query.get(customer_id)
+        customer = Customer.query.get(uuid.UUID(customer_id))
         if not customer or not customer.is_active:
             return {"error": {"status": "UNAUTHORIZED", "message": "Customer not found or inactive", "code": 401}}, 401
 
@@ -771,7 +772,7 @@ def customer_required(f):
         if str(customer.tenant_id) != str(tenant_id):
             return {"error": {"status": "FORBIDDEN", "message": "Token tenant mismatch", "code": 403}}, 403
 
-        tenant = Tenant.query.get(tenant_id)
+        tenant = Tenant.query.get(uuid.UUID(tenant_id))
         if not tenant or not tenant.is_active:
             return {"error": {"status": "UNAUTHORIZED", "message": "Tenant not found or inactive", "code": 401}}, 401
 
@@ -824,7 +825,7 @@ def marketplace_customer_required(f):
             }, 403
 
         customer_id = payload["sub"]
-        customer = MarketplaceCustomer.query.get(customer_id)
+        customer = MarketplaceCustomer.query.get(uuid.UUID(customer_id))
 
         if not customer:
             return {"error": {"status": "UNAUTHORIZED", "message": "Account not found", "code": 401}}, 401

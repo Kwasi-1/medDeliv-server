@@ -202,6 +202,7 @@ def register_blueprints(app):
     from routes.tenant.expenses import tenant_expenses_bp
     from routes.tenant.staff import tenant_staff_bp
     from routes.tenant.reports import tenant_reports_bp
+    from routes.tenant.prescriptions import tenant_prescriptions_bp
 
     app.register_blueprint(tenant_products_bp)
     app.register_blueprint(tenant_orders_bp)
@@ -214,6 +215,7 @@ def register_blueprints(app):
     app.register_blueprint(tenant_expenses_bp)
     app.register_blueprint(tenant_staff_bp)
     app.register_blueprint(tenant_reports_bp)
+    app.register_blueprint(tenant_prescriptions_bp)
 
     # ══ Storefront routes (storefront_api_key_required + customer_required) ═════════
     from routes.storefront.products import storefront_products_bp
@@ -222,6 +224,7 @@ def register_blueprints(app):
     from routes.storefront.profile import storefront_profile_bp
     from routes.storefront.reviews import storefront_reviews_bp
     from routes.storefront.notifications import storefront_notifications_bp
+    from routes.storefront.prescriptions import storefront_prescriptions_bp
 
     app.register_blueprint(storefront_products_bp)
     app.register_blueprint(storefront_orders_bp)
@@ -229,6 +232,7 @@ def register_blueprints(app):
     app.register_blueprint(storefront_profile_bp)
     app.register_blueprint(storefront_reviews_bp)
     app.register_blueprint(storefront_notifications_bp)
+    app.register_blueprint(storefront_prescriptions_bp)
 
     # ══ POS routes (staff_required + pos_module_required) ═════════════════════════
     from routes.pos.transactions import pos_transactions_bp

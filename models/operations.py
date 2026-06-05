@@ -255,6 +255,8 @@ class OrderStatus(Enum):
     OFFERED = "offered" # first state of the order, awaiting acceptance
     REJECTED = "rejected" # rejected by the store
     PENDING = "pending"  # Order accepted, awaiting payment
+    PENDING_RX = "pending_rx"  # Awaiting prescription approval
+    CONFIRMED = "confirmed"  # Prescription approved, order confirmed
     PAID = "paid"  # Payment received, in escrow
     PROCESSING = "processing"  # Seller preparing order
     SHIPPED = "shipped"  # Order shipped/ready for pickup
@@ -416,7 +418,58 @@ class Order(db.Model):
         if include_items:
             data["items"] = [item.to_dict() for item in self.items]
         return data
-    
+
+
+class PrescriptionStatus(Enum):
+    """Status for uploaded prescriptions"""
+    PENDING = "pending"
+    APPROVED = "approved"
+    REJECTED = "rejected"
+
+
+class Prescription(db.Model):
+    """Prescription model for pharmacy order validation"""
+    __tablename__ = "prescriptions"
+
+    def __init__(self, **kwargs: Any) -> None:
+        super().__init__(**kwargs)
+
+    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4, index=True)
+    tenant_id = Column(UUID(as_uuid=True), ForeignKey("tenants.id", ondelete="CASCADE"), nullable=False, index=True)
+    customer_id = Column(UUID(as_uuid=True), ForeignKey("marketplace_customers.id", ondelete="CASCADE"), nullable=False, index=True)
+    order_id = Column(UUID(as_uuid=True), ForeignKey("orders.id", ondelete="SET NULL"), nullable=True, index=True)
+    image_url = Column(String(255), nullable=False)
+    status = Column(SQLEnum(PrescriptionStatus), nullable=False, default=PrescriptionStatus.PENDING, index=True)
+    reviewed_by = Column(UUID(as_uuid=True), ForeignKey("staff_users.id", ondelete="SET NULL"), nullable=True)
+    review_notes = Column(TEXT, nullable=True)
+    date_created = Column(DateTime(timezone=True), server_default=func.now(), nullable=False)
+    date_reviewed = Column(DateTime(timezone=True), nullable=True)
+
+    # Relationships
+    tenant = relationship("Tenant", foreign_keys=[tenant_id], lazy="select")
+    customer = relationship("MarketplaceCustomer", foreign_keys=[customer_id], lazy="select")
+    order = relationship("Order", foreign_keys=[order_id], lazy="select")
+    reviewer = relationship("StaffUser", foreign_keys=[reviewed_by], lazy="select")
+
+    __table_args__ = (
+        Index('ix_prescription_tenant_status', 'tenant_id', 'status'),
+    )
+
+    def to_dict(self):
+        return {
+            "id": str(self.id),
+            "tenant_id": str(self.tenant_id) if self.tenant_id else None,
+            "customer_id": str(self.customer_id) if self.customer_id else None,
+            "order_id": str(self.order_id) if self.order_id else None,
+            "image_url": self.image_url,
+            "status": self.status.value if self.status else None,
+            "reviewed_by": str(self.reviewed_by) if self.reviewed_by else None,
+            "review_notes": self.review_notes,
+            "date_created": self.date_created.isoformat() if self.date_created else None,
+            "date_reviewed": self.date_reviewed.isoformat() if self.date_reviewed else None
+        }
+
+
 class TransactionType(Enum):
     """Transaction types"""
     PAYMENT = "payment"
