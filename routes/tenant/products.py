@@ -17,7 +17,7 @@ from helpers.custom.utils import validate_uuid, generate_slug, sanitize_input
 from security.auth import staff_required
 from models.tenants import Tenant
 
-from models.operations import Product, ProductStatus, Category
+from models.operations import Product, ProductStatus, Category, DosageForm, DrugCategory
 from functions.tenant.product_management import ProductManager
 
 logger = logging.getLogger(__name__)
@@ -385,6 +385,24 @@ def create_product():
             except ValueError:
                 pass
 
+        # dosage_form
+        dosage_form_val = data.get('dosage_form')
+        dosage_form = None
+        if dosage_form_val:
+            try:
+                dosage_form = DosageForm(dosage_form_val)
+            except ValueError:
+                pass
+
+        # drug_category
+        drug_category_val = data.get('drug_category')
+        drug_category = None
+        if drug_category_val:
+            try:
+                drug_category = DrugCategory(drug_category_val)
+            except ValueError:
+                pass
+
         # Create product
         product = Product(
             tenant_id=tenant.id,
@@ -399,7 +417,15 @@ def create_product():
             images=uploaded_urls,
             thumbnail=uploaded_urls[0] if uploaded_urls else None,
             status=status,
-            isFeatured=str(data.get('is_featured', 'false')).lower() == 'true'
+            isFeatured=str(data.get('is_featured', 'false')).lower() == 'true',
+            dosage_form=dosage_form,
+            drug_category=drug_category,
+            strength=sanitize_input(data.get('strength', ''))[:50] if data.get('strength') else None,
+            requires_rx=str(data.get('requires_rx', 'false')).lower() == 'true',
+            manufacturer=sanitize_input(data.get('manufacturer', ''))[:150] if data.get('manufacturer') else None,
+            nafdac_number=sanitize_input(data.get('nafdac_number', ''))[:50] if data.get('nafdac_number') else None,
+            generic_name=sanitize_input(data.get('generic_name', ''))[:200] if data.get('generic_name') else None,
+            brand_name=sanitize_input(data.get('brand_name', ''))[:200] if data.get('brand_name') else None
         )
         
         db.session.add(product)
@@ -569,6 +595,44 @@ def update_product(product_id: str):
             
         if 'isFeatured' in data:
             product.isFeatured = str(data['isFeatured']).lower() == 'true'
+
+        if 'dosage_form' in data:
+            dosage_form_val = data['dosage_form']
+            if not dosage_form_val:
+                product.dosage_form = None
+            else:
+                try:
+                    product.dosage_form = DosageForm(dosage_form_val)
+                except ValueError:
+                    pass
+
+        if 'drug_category' in data:
+            drug_category_val = data['drug_category']
+            if not drug_category_val:
+                product.drug_category = None
+            else:
+                try:
+                    product.drug_category = DrugCategory(drug_category_val)
+                except ValueError:
+                    pass
+
+        if 'strength' in data:
+            product.strength = sanitize_input(data['strength'])[:50] if data['strength'] else None
+
+        if 'requires_rx' in data:
+            product.requires_rx = str(data['requires_rx']).lower() == 'true'
+
+        if 'manufacturer' in data:
+            product.manufacturer = sanitize_input(data['manufacturer'])[:150] if data['manufacturer'] else None
+
+        if 'nafdac_number' in data:
+            product.nafdac_number = sanitize_input(data['nafdac_number'])[:50] if data['nafdac_number'] else None
+
+        if 'generic_name' in data:
+            product.generic_name = sanitize_input(data['generic_name'])[:200] if data['generic_name'] else None
+
+        if 'brand_name' in data:
+            product.brand_name = sanitize_input(data['brand_name'])[:200] if data['brand_name'] else None
         
         product.dateUpdated = datetime.now(timezone.utc)
         db.session.commit()
