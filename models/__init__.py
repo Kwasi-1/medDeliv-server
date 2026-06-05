@@ -91,6 +91,10 @@ from .campus import (
     DeliveryAddress,
     DeliveryRate,
 )
+
+from .marketplace import (
+    MarketplaceCustomer,
+)
 # ───────────────────────────────────────────────────────────────────────────
 
 __all__ = [
@@ -163,4 +167,5 @@ __all__ = [
     "Hall",
     "DeliveryAddress",
     "DeliveryRate",
+    "MarketplaceCustomer",
 ]

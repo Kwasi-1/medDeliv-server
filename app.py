@@ -225,7 +225,8 @@ def register_blueprints(app):
 
     # ══ Storefront routes (storefront_api_key_required + customer_required) ═════════
     from routes.storefront.products import storefront_products_bp
-    from routes.storefront.orders import storefront_orders_bp
+    # from routes.storefront.orders import storefront_orders_bp
+    from routes.storefront.checkout import storefront_checkout_bp
     from routes.storefront.store_info import storefront_store_info_bp
     from routes.storefront.profile import storefront_profile_bp
     from routes.storefront.reviews import storefront_reviews_bp
@@ -234,7 +235,8 @@ def register_blueprints(app):
     from routes.storefront.addresses import storefront_addresses_bp
 
     app.register_blueprint(storefront_products_bp)
-    app.register_blueprint(storefront_orders_bp)
+    # app.register_blueprint(storefront_orders_bp)
+    app.register_blueprint(storefront_checkout_bp)
     app.register_blueprint(storefront_store_info_bp)
     app.register_blueprint(storefront_profile_bp)
     app.register_blueprint(storefront_reviews_bp)

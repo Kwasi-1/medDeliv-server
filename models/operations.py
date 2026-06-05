@@ -340,6 +340,11 @@ class Order(db.Model):
     customer_id = Column(UUID(as_uuid=True), ForeignKey("customers.id", ondelete="SET NULL"), nullable=True, index=True)
     # Channel determines whether POS or online storefront placed the order
     channel = Column(SQLEnum(OrderChannel), nullable=True, default=OrderChannel.ONLINE)
+
+    # ── MedDeliv Extensions ──────────────────────────────────────────────────
+    marketplace_customer_id = Column(UUID(as_uuid=True), ForeignKey("marketplace_customers.id", ondelete="SET NULL"), nullable=True, index=True)
+    delivery_address_id = Column(UUID(as_uuid=True), ForeignKey("delivery_addresses.id", ondelete="SET NULL"), nullable=True, index=True)
+    # ────────────────────────────────────────────────────────────────────────
     # ────────────────────────────────────────────────────────────────────────
 
     # Order details
@@ -381,6 +386,11 @@ class Order(db.Model):
     transactions = relationship("Transaction", back_populates="order", lazy="dynamic")
     escrow = relationship("Escrow", back_populates="order", uselist=False)
     dispute = relationship("Dispute", back_populates="order", uselist=False)
+
+    # ── MedDeliv Relationships ────────────────────────────────────────────────
+    marketplace_customer = relationship("MarketplaceCustomer", foreign_keys=[marketplace_customer_id], lazy="select")
+    delivery_address = relationship("DeliveryAddress", foreign_keys=[delivery_address_id], lazy="select")
+    # ────────────────────────────────────────────────────────────────────────
     
     # Indexes
     __table_args__ = (
@@ -414,7 +424,9 @@ class Order(db.Model):
             "paidAt": self.paidAt.isoformat() if self.paidAt is not None else None,
             "shippedAt": self.shippedAt.isoformat() if self.shippedAt is not None else None,
             "deliveredAt": self.deliveredAt.isoformat() if self.deliveredAt is not None else None,
-            "dateCreated": self.dateCreated.isoformat() if self.dateCreated is not None else None
+            "dateCreated": self.dateCreated.isoformat() if self.dateCreated is not None else None,
+            "marketplace_customer_id": str(self.marketplace_customer_id) if self.marketplace_customer_id is not None else None,
+            "delivery_address_id": str(self.delivery_address_id) if self.delivery_address_id is not None else None
         }
         if include_items:
             data["items"] = [item.to_dict() for item in self.items]
