@@ -50,6 +50,7 @@ class Tenant(db.Model):
     pharmacy_license_number = Column(String(100), nullable=True)
     accepts_rx_orders = Column(Boolean, nullable=False, default=False)
     delivery_enabled = Column(Boolean, nullable=False, default=True)
+    delivery_radius_km = Column(Numeric(6, 2), nullable=True)
     operating_hours = Column(TEXT, nullable=True)  # stores a JSON string
     university_ids = Column(TEXT, nullable=True)   # stores a JSON array of university UUID strings
     address = Column(String(255), nullable=True)
@@ -102,6 +103,7 @@ class Tenant(db.Model):
             "pharmacy_license_number": self.pharmacy_license_number,
             "accepts_rx_orders": self.accepts_rx_orders,
             "delivery_enabled": self.delivery_enabled,
+            "delivery_radius_km": float(str(self.delivery_radius_km)) if self.delivery_radius_km is not None else None,
             "operating_hours": parsed_op_hours,
             "university_ids": parsed_uni_ids,
             "address": self.address,
