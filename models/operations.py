@@ -138,6 +138,7 @@ class Product(db.Model):
     
     # Relationships
     store = relationship("Store", back_populates="products")
+    tenant = relationship("Tenant", foreign_keys=[tenant_id], lazy="select")
     order_items = relationship("OrderItem", back_populates="product", lazy="dynamic")
     wishlist_items = relationship("Wishlist", back_populates="product", lazy="dynamic")
     reviews = relationship("Review", back_populates="product", lazy="dynamic")

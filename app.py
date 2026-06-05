@@ -192,7 +192,9 @@ def register_blueprints(app):
 
     # ══ Public routes (no auth required) ══════════════════════════════════════════════
     from routes.public.campus import public_campus_bp
+    from routes.public.marketplace import public_marketplace_bp
     app.register_blueprint(public_campus_bp)
+    app.register_blueprint(public_marketplace_bp)
 
     # ══ Tenant routes (staff_required) ══════════════════════════════════════════════
     from routes.tenant.products import tenant_products_bp
