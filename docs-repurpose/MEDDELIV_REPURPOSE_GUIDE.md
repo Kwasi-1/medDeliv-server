@@ -519,41 +519,27 @@ GET /api/v1/storefront/orders/:id
 
 ---
 
-## C-0 · Scaffold the Storefront Project
+## C-0 · Clone and Reconfigure Storefront Project
 
 **IDE Prompt — C-0:**
 
-> Scaffold a new React + TypeScript + Vite project at `medDeliv-storefront/` (same level as `medDeliv-frontend/` and `medDeliv-server/`):
+> Clone the `medDeliv-frontend/` repository directory into a new folder named `medDeliv-storefront/` at the same level to reuse standard layout structures, styling files, dependencies, and Tailwind setup:
 >
-> ```bash
-> npx create-vite@latest medDeliv-storefront --template react-ts
+> ```powershell
+> Copy-Item -Recurse -Path "medDeliv-frontend" -Destination "medDeliv-storefront" -Exclude "node_modules", "dist", ".git"
 > cd medDeliv-storefront
-> npm install axios react-router-dom zustand @tanstack/react-query react-hot-toast lucide-react date-fns recharts
-> npm install -D tailwindcss postcss autoprefixer
-> npx tailwindcss init -p
+> npm install
 > ```
 >
-> Configure Tailwind to scan `./src/**/*.{ts,tsx}`.
->
-> Create `.env.local`:
-> ```
-> VITE_API_URL=http://localhost:5000
-> VITE_APP_NAME=MedDeliv
-> ```
->
-> Create the following folder structure under `src/`:
-> ```
-> api/          ← Axios client + endpoint modules
-> store/        ← Zustand stores
-> layouts/      ← MarketplaceLayout, CheckoutLayout, AuthLayout
-> pages/        ← route-level page components
-> components/   ← shared + domain components
-> hooks/        ← custom React hooks
-> types/        ← TypeScript interfaces
-> utils/        ← currency, date, permission helpers
-> ```
->
-> Set up a minimal `src/App.tsx` with React Router v6. Do not build any pages yet — just show me the project structure and config files. Stop and wait for confirmation.
+> After cloning, clean up and reconfigure:
+> - Delete all tenant admin and POS specific pages (`src/pages/inventory/*`, `src/pages/sales/*`, `src/pages/expenses/*`, `src/pages/analytics/*`, etc.) to clear out pages we won't need for the storefront.
+> - Retain common infrastructure (`vite.config.ts`, `tailwind.config.js`, global styles, authentication client, axios setup, base helper functions).
+> - Configure `.env.local`:
+>   ```
+>   VITE_API_URL=http://localhost:5000
+>   VITE_APP_NAME=MedDeliv
+>   ```
+> - Set up a minimal `src/App.tsx` containing React Router v6 with no storefront pages built yet. Confirm when the folder cloning and initial file cleanup is complete.
 
 ---
 
@@ -565,7 +551,9 @@ GET /api/v1/storefront/orders/:id
 >
 > Build these Zustand stores:
 >
-> **`src/store/authStore.ts`** (persist to localStorage): state = `token`, `customer` (id, first_name, last_name, email, phone), `isAuthenticated`. Actions: `login(token, customer)`, `logout()`. This is a **platform-wide MarketplaceCustomer** account — not tied to any specific pharmacy.
+> **`src/store/authStore.ts`** (persist to localStorage): state = `token`, `customer` (id, first_name, last_name, email, phone), `isAuthenticated`, `guestDetails` (first_name, last_name, email, phone). Actions: `login(token, customer)`, `logout()`, `setGuestDetails(details)`, `clearGuestDetails()`. This is a **platform-wide MarketplaceCustomer** account — not tied to any specific pharmacy.
+>
+> **`src/store/locationStore.ts`** (persist to localStorage): state = `selectedCampus` (id, name, city, slug). Actions: `setCampus(campus)`, `clearCampus()`. Holds the current university selected by the user for product recommendations and matching.
 >
 > **`src/store/pharmacyStore.ts`** (persist to sessionStorage — cleared on tab close): state = `currentPharmacy` (id, slug, business_name, logo, api_key_prefix). Set when the customer browses a specific pharmacy's storefront. Actions: `setPharmacy(pharmacy)`, `clearPharmacy()`.
 >
@@ -587,7 +575,7 @@ GET /api/v1/storefront/orders/:id
 
 > Build `src/App.tsx` with React Router v6.
 >
-> **Public routes (no auth):**
+> **Public routes (no auth / guest-allowed):**
 >
 > | Path | Component |
 > |------|-----------|
@@ -599,19 +587,19 @@ GET /api/v1/storefront/orders/:id
 > | `/login` | `Login` |
 > | `/register` | `Register` |
 > | `/for-pharmacies` | `ForPharmacies` |
+> | `/cart` | `Cart` |
+> | `/checkout` | `Checkout` |
 >
-> **Protected routes (customer auth):**
+> **Protected routes (customer auth required):**
 >
 > | Path | Component |
 > |------|-----------|
-> | `/cart` | `Cart` |
-> | `/checkout` | `Checkout` |
 > | `/orders` | `MyOrders` |
 > | `/orders/:id` | `OrderDetail` |
 > | `/profile` | `Profile` |
 > | `/prescriptions` | `MyPrescriptions` |
 >
-> Wrap public routes in `MarketplaceLayout`. Wrap `/cart` and `/checkout` in `CheckoutLayout` (minimal header). Wrap protected routes in a `ProtectedRoute` component that redirects to `/login` if `authStore.isAuthenticated` is false, preserving the intended destination in location state.
+> Wrap public routes in `MarketplaceLayout` (using a sidebar desktop design and mobile bottom nav). Wrap `/cart` and `/checkout` in `CheckoutLayout` (minimal header with progression bar). Wrap protected routes in a `ProtectedRoute` component that redirects to `/login` if `authStore.isAuthenticated` is false, preserving the intended destination in location state.
 
 ---
 
@@ -621,7 +609,13 @@ GET /api/v1/storefront/orders/:id
 
 > Build `src/pages/Home.tsx`:
 >
-> **Hero section:** Full-width dark green gradient banner. Headline: `"Your Campus Pharmacy, Delivered"`. Subheadline: `"Order medicines from verified pharmacies near your campus. Delivered to your hall."`. A prominent search bar that routes to `/search?q=...`. A university selector dropdown (fetches from `GET /api/v1/public/universities`) — selecting a university filters the pharmacies shown below.
+> **Hero section:** Premium, clean, full-bleed forest green gradient container. Displays a high-contrast heading using the display font `Sora`. Headline: `"Your Campus Pharmacy, Delivered"`. Subheadline: `"Order medicines from verified pharmacies near your campus. Delivered to your hall."`. Includes a floating search bar that routes to `/search?q=...` and displays the currently selected campus.
+>
+> **Campus Location Selector Popup:** A premium, animated modal that pops up on first mount if `selectedCampus` in `locationStore` is empty. Options inside the modal:
+> 1. "Use GPS Location" button: Requests browser location permissions. Computes coordinates and auto-selects the nearest active Ghanaian university.
+> 2. Searchable University List: UG (Legon), KNUST, UCC, UDS, Ashesi. Allow manual click to select and save.
+> 3. IP Geolocation fallback recommendation.
+> When location is chosen, store it in `locationStore` and close the modal.
 >
 > **Featured Pharmacies section:** A horizontally scrollable row of `PharmacyCard` components. Each card: logo, pharmacy name, rating (star display), short description, "Open Now" or "Closed" badge (compare current time against `operating_hours` JSON). Clicking a card navigates to `/pharmacies/:slug`.
 >
@@ -661,17 +655,19 @@ GET /api/v1/storefront/orders/:id
 
 **IDE Prompt — C-5:**
 
-> Build `src/pages/Cart.tsx`. Reads from `cartStore`. Show pharmacy name at the top (all items in cart must be from one pharmacy). List items with image, name, strength, quantity stepper (calls `updateQuantity`), line total, remove button. Show subtotal. "Proceed to Checkout" button (requires auth — if not logged in, redirect to `/login?next=/checkout`). If cart is empty, show empty state with "Browse Pharmacies" link.
+> Build `src/pages/Cart.tsx`. Reads from `cartStore`. Show pharmacy name at the top (all items in cart must be from one pharmacy). List items with image, name, strength, quantity stepper (calls `updateQuantity`), line total, remove button. Show subtotal. "Proceed to Checkout" button (public route — routes directly to checkout flow). If cart is empty, show empty state with "Browse Pharmacies" link.
 >
 > Build `src/pages/Checkout.tsx` as a multi-step form with a `CheckoutStepper` progress indicator at the top.
 >
-> **Step 1 — Delivery Address:** List saved addresses from `GET /api/v1/storefront/addresses`. Allow selection. Show "Add New Address" form (university dropdown → hall dropdown → room number input). Save via `POST /api/v1/storefront/addresses`.
+> **Step 1 — Contact Info (For Guest Checkouts):** If the customer is not logged in (`isAuthenticated === false`), display fields for first name, last name, email, and phone number, saving this input to `guestDetails`. If already logged in, show their account contact information.
 >
-> **Step 2 — Prescription Upload** *(only shown if any cart item has `requires_rx=true`)*: List Rx items. Drag-and-drop file uploader for each prescription image. Info banner: `"Your prescription will be verified by the pharmacy. Your order status will show 'Awaiting Prescription Approval'."` Upload via `POST /api/v1/storefront/prescriptions`.
+> **Step 2 — Delivery Address:** If logged in, list saved addresses from `GET /api/v1/storefront/addresses` and allow selection. If guest or creating new, show a "Delivery Details" form (university dropdown preselected with `selectedCampus`, hall dropdown, room number).
 >
-> **Step 3 — Payment:** Two options only (MVP): **MTN MoMo / Vodafone Cash** (phone number input — one combined "Mobile Money" option) and **Cash on Delivery**. Show order summary: items list, delivery fee (fetched from `GET /api/v1/public/delivery-rates` and matched to the selected delivery address's university), and total. Card payments are Phase 2 — do not include a card option.
+> **Step 3 — Prescription Upload** *(only shown if any cart item has `requires_rx=true`)*: List Rx items. Drag-and-drop file uploader for each prescription image. Info banner: `"Your prescription will be verified by the pharmacy. Your order status will show 'Awaiting Prescription Approval'."` Upload via `POST /api/v1/storefront/prescriptions`.
 >
-> **Step 4 — Confirmation:** Call `POST /api/v1/storefront/checkout`. On success: call `cartStore.clearCart()`, show success screen with order number, pharmacy name, and a note "Estimated delivery: 30–60 minutes". "View My Orders" button.
+> **Step 4 — Payment:** Two options: **Mobile Money (MoMo)** (with phone number input) and **Cash on Delivery**. Show order summary: items list, delivery fee (fetched from `GET /api/v1/public/delivery-rates` and matched to the selected delivery address's university), and total.
+>
+> **Step 5 — Confirmation:** Call `POST /api/v1/storefront/checkout`. On success: call `cartStore.clearCart()`, show success screen with order details and estimated delivery time. For guests, display a card prompting: `"Create an account to save these details and track future orders!"` with a password input and action button to convert the guest details into a registered user.
 
 ---
 
@@ -696,6 +692,8 @@ GET /api/v1/storefront/orders/:id
 > Build `src/pages/Login.tsx`. Clean, minimal design. Fields: email + password. "Forgot password" link. "Don't have an account? Register" link. On submit: calls `POST /api/v1/auth/customer/login`. On success: store token in `authStore`, redirect to the `next` location from router state or `/`.
 >
 > Build `src/pages/Register.tsx`. Fields: First name, Last name, Email, Phone number, Password, Confirm password. Optional: University selector. "Already have an account? Login" link. On submit: calls `POST /api/v1/auth/customer/register`. On success: auto-login and redirect to `/`.
+>
+> Include Guest Checkout options: explicitly add a `"Checkout as Guest"` link if arriving from the checkout flow.
 >
 > **Note on auth scope:** The customer login/register should NOT require a specific pharmacy context (no `X-API-Key` header needed for auth endpoints). A MedDeliv customer account is platform-wide. The `X-API-Key` is only needed for pharmacy-specific storefront endpoints (checkout, address saving, etc.).
 
